@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { api } from "@/lib/api";
 import { InstitutionsList } from "@/components/InstitutionsList";
 
@@ -14,6 +15,12 @@ export default async function Institutions() {
           Registration is permissionless, but only the registry admin&apos;s
           verification makes an institution eligible to receive grants.
         </p>
+        <Link
+          href="/institution/onboard"
+          className="mt-3 inline-block text-sm text-emerald-300 hover:underline"
+        >
+          Register your institution →
+        </Link>
       </div>
       <InstitutionsList institutions={institutions} />
     </div>

@@ -7,7 +7,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useWallet, freighterSigner } from "./WalletProvider";
+import { useWallet, walletSigner } from "./WalletProvider";
 import { TxResult } from "./TxResult";
 import { DisputeWindow } from "./DisputeWindow";
 import { escrowClient } from "@/lib/contracts";
@@ -43,7 +43,7 @@ export function GrantActions({ grant, terms }: { grant: Grant; terms: Term[] }) 
     setError(null);
     setTxHash(null);
     try {
-      const client = await escrowClient(address, freighterSigner(env.networkPassphrase, address));
+      const client = await escrowClient(address, walletSigner(env.networkPassphrase, address));
       const tx = await (client as unknown as Record<string, (a: Record<string, unknown>) => Promise<{ signAndSend: () => Promise<{ sendTransactionResponse?: { hash?: string } }> }>>)[method](args);
       const sent = await tx.signAndSend();
       const hash = sent.sendTransactionResponse?.hash;

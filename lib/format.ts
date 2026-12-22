@@ -55,3 +55,16 @@ export function countdownTo(unixSeconds: number, nowMs: number): string | null {
   if (mins > 0) return `${mins}m`;
   return "under a minute";
 }
+
+/// Renders a length of time as at most two coarse units, e.g. "3d 4h",
+/// "5h 12m" or "under a minute". Used for durations rather than countdowns.
+export function formatDuration(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 60) return "under a minute";
+  const minutes = Math.floor(seconds / 60);
+  const days = Math.floor(minutes / (60 * 24));
+  const hours = Math.floor((minutes % (60 * 24)) / 60);
+  const mins = minutes % 60;
+  if (days > 0) return hours > 0 ? `${days}d ${hours}h` : `${days}d`;
+  if (hours > 0) return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
+  return `${mins}m`;
+}

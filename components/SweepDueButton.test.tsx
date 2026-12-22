@@ -19,7 +19,7 @@ vi.mock("./WalletProvider", () => ({
     error: null,
     connect: vi.fn(),
   }),
-  freighterSigner: vi.fn(() => vi.fn()),
+  walletSigner: vi.fn(() => vi.fn()),
 }));
 
 import { SweepDueButton } from "./SweepDueButton";

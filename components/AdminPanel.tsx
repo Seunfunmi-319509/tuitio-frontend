@@ -9,7 +9,7 @@
 // so the UI cannot disagree with what the contract will actually accept.
 
 import { useCallback, useEffect, useState } from "react";
-import { useWallet, freighterSigner } from "./WalletProvider";
+import { useWallet, walletSigner } from "./WalletProvider";
 import { TxResult } from "./TxResult";
 import { useTokenMetadataMap } from "./useTokenMetadata";
 import { escrowClient } from "@/lib/contracts";
@@ -47,7 +47,7 @@ export function AdminPanel() {
       try {
         const client = await escrowClient(
           address,
-          freighterSigner(env.networkPassphrase, address),
+          walletSigner(env.networkPassphrase, address),
         );
         const tx = await client.get_config();
         if (!cancelled) setAdmin(tx.result.admin);
@@ -92,7 +92,7 @@ export function AdminPanel() {
     try {
       const client = await escrowClient(
         address,
-        freighterSigner(env.networkPassphrase, address),
+        walletSigner(env.networkPassphrase, address),
       );
       const tx = await client.resolve_dispute({
         grant_id: grantId,
@@ -123,7 +123,7 @@ export function AdminPanel() {
           disabled={connecting}
           className="mt-3 rounded-md bg-white px-3 py-1.5 text-xs font-medium text-black transition hover:bg-neutral-200 disabled:opacity-50"
         >
-          {connecting ? "Connecting…" : "Connect Freighter"}
+          {connecting ? "Connecting…" : "Connect wallet"}
         </button>
       </div>
     );
@@ -221,7 +221,7 @@ export function AdminPanel() {
                     disabled={busy}
                     className="rounded-md bg-white px-3 py-1.5 font-medium text-black disabled:opacity-40"
                   >
-                    {busy ? "Confirm in Freighter…" : "Yes, do it"}
+                    {busy ? "Confirm in your wallet…" : "Yes, do it"}
                   </button>
                   <button
                     onClick={() => setConfirming(null)}

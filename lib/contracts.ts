@@ -1,7 +1,7 @@
 "use client";
 
 // Contract bindings for the two deployed Tuitio contracts, using the
-// stellar-sdk contract Client with Freighter as the signer.
+// stellar-sdk contract Client with the connected wallet as the signer.
 
 import { contract } from "@stellar/stellar-sdk";
 import { env } from "./env";

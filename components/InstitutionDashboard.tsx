@@ -4,7 +4,8 @@
 // attest right now, and what is waiting on the sponsor or the admin.
 
 import { useEffect, useState } from "react";
-import { useWallet, freighterSigner } from "./WalletProvider";
+import Link from "next/link";
+import { useWallet, walletSigner } from "./WalletProvider";
 import { GrantCard, useRoleGrants } from "./RoleGrants";
 import { TxResult } from "./TxResult";
 import { useTokenMetadataMap } from "./useTokenMetadata";
@@ -53,7 +54,7 @@ export function InstitutionDashboard() {
           disabled={connecting}
           className="mt-3 rounded-md bg-white px-3 py-1.5 text-xs font-medium text-black transition hover:bg-neutral-200 disabled:opacity-50"
         >
-          {connecting ? "Connecting…" : "Connect Freighter"}
+          {connecting ? "Connecting…" : "Connect wallet"}
         </button>
       </div>
     );
@@ -68,6 +69,12 @@ export function InstitutionDashboard() {
           named in a grant. Register the address, then ask the registry admin to
           verify it.
         </p>
+        <Link
+          href="/institution/onboard"
+          className="mt-4 inline-block rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-500"
+        >
+          Start guided registration
+        </Link>
       </div>
     );
   }
@@ -81,7 +88,7 @@ export function InstitutionDashboard() {
     try {
       const client = await escrowClient(
         address,
-        freighterSigner(env.networkPassphrase, address),
+        walletSigner(env.networkPassphrase, address),
       );
       const tx = await client.attest_term({ grant_id: grantId, term_index: termIndex });
       const sent = await tx.signAndSend();
@@ -175,7 +182,7 @@ export function InstitutionDashboard() {
                   disabled={pending !== null || me?.status !== "verified"}
                   className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-500 disabled:opacity-40"
                 >
-                  {pending === key ? "Confirm in Freighter…" : "Attest term"}
+                  {pending === key ? "Confirm in your wallet…" : "Attest term"}
                 </button>
               </div>
             );

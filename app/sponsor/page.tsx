@@ -14,7 +14,7 @@ export default function SponsorPage() {
           drops out, you cancel and the unspent terms come back to you.
         </p>
       </div>
-      <div className="max-w-xl rounded-lg border border-neutral-800 bg-neutral-900/50 p-6">
+      <div className="max-w-2xl rounded-lg border border-neutral-800 bg-neutral-900/50 p-6">
         <CreateGrantForm />
       </div>
     </div>

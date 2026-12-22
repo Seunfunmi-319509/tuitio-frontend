@@ -7,6 +7,7 @@ import {
   TERM_STATUS_LABEL,
   TERM_STATUS_STYLE,
   GRANT_STATUS_LABEL,
+  formatDuration,
 } from "./format";
 
 // A real testnet address, so the truncation assertions reflect what the UI
@@ -178,5 +179,18 @@ describe("status label maps", () => {
     expect(Object.keys(GRANT_STATUS_LABEL).sort()).toEqual(
       ["active", "cancelled", "completed"].sort(),
     );
+  });
+});
+
+describe("formatDuration", () => {
+  it("renders at most two coarse units", () => {
+    expect(formatDuration(0)).toBe("under a minute");
+    expect(formatDuration(59)).toBe("under a minute");
+    expect(formatDuration(5 * 60)).toBe("5m");
+    expect(formatDuration(3 * 3600)).toBe("3h");
+    expect(formatDuration(3 * 3600 + 12 * 60)).toBe("3h 12m");
+    expect(formatDuration(2 * 86_400)).toBe("2d");
+    expect(formatDuration(2 * 86_400 + 5 * 3600 + 30)).toBe("2d 5h");
+    expect(formatDuration(Number.NaN)).toBe("under a minute");
   });
 });
