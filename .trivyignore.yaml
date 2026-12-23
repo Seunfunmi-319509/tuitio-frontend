@@ -1,0 +1,12 @@
+# sharp (an optional dependency of next) ships prebuilt libvips binaries under
+# the LGPL. They are used unmodified and dynamically linked.
+licenses:
+  - id: LGPL-3.0-or-later
+    paths:
+      - package-lock.json
+  - id: Apache-2.0 AND LGPL-3.0-or-later
+    paths:
+      - package-lock.json
+  - id: Apache-2.0 AND LGPL-3.0-or-later AND MIT
+    paths:
+      - package-lock.json
