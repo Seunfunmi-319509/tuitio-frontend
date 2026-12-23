@@ -15,8 +15,12 @@ jobs:
   automerge:
     name: Merge when CI passes
     runs-on: ubuntu-latest
-    # Only act on PRs, not direct-push check runs
-    if: github.event.check_run.check_suite.pull_requests[0] != null || github.event_name == 'pull_request'
+    # Only act on PRs, not direct-push check runs. PRs from forks are skipped: their
+    # GITHUB_TOKEN is read-only, so the merge call always fails; maintainers merge those.
+    if: >-
+      github.event.check_run.check_suite.pull_requests[0] != null ||
+      (github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository)
     steps:
       - name: Determine PR number
         id: pr
