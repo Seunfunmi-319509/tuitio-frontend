@@ -238,6 +238,13 @@ async function renderClient(
 }
 
 beforeEach(() => {
+  // Freeze the clock (Date only, so waitFor's real setTimeout still polls) at a
+  // fixed instant. Some stats — e.g. "Avg. grant duration ... or to today" —
+  // measure against the current time, so without this the snapshot drifts by
+  // the hour against wall-clock and can never match on CI.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-24T00:00:00Z"));
+
   // The offline cache persists role grants in localStorage; clear it between
   // tests so a cached result from one case cannot leak into the next and mask
   // the error/empty states the following test is asserting on.
@@ -264,6 +271,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  vi.useRealTimers();
 });
 
 describe("all page markup snapshots", () => {
