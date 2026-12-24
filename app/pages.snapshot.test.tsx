@@ -88,7 +88,7 @@ vi.mock("@/components/WalletProvider", () => ({
 // Stateful client components import WalletProvider via a relative path; the
 // alias resolves to the same module id above.
 
-import Dashboard from "./page";
+import Dashboard from "./(dashboard)/page";
 import GrantDetail from "./grants/[id]/page";
 import AdminPage from "./admin/page";
 import InstitutionPage from "./institution/page";
@@ -105,12 +105,12 @@ const grant = {
   beneficiary: STUDENT,
   institution: SCHOOL,
   token: "CTOKEN",
-  term_amount: 10_000_000,
+  term_amount: "10000000",
   terms_total: 4,
   next_term: 1,
   status: "active",
   created_at: NOW - 86_400 * 10,
-  locked_amount: 30_000_000,
+  locked_amount: "30000000",
 };
 
 const terms = [
@@ -171,7 +171,7 @@ const dueTerm = {
   term_index: 1,
   release_after: NOW - 3_600,
   institution: SCHOOL,
-  term_amount: 10_000_000,
+  term_amount: "10000000",
   token: "CTOKEN",
 };
 

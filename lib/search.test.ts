@@ -24,12 +24,12 @@ const grant = (over: Partial<Grant> = {}): Grant => ({
   beneficiary: "GBENEFICIARYBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
   institution: "GSCHOOLCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
   token: "USDC",
-  term_amount: 100,
+  term_amount: "100",
   terms_total: 4,
   next_term: 0,
   status: "active",
   created_at: 0,
-  locked_amount: 400,
+  locked_amount: "400",
   ...over,
 });
 

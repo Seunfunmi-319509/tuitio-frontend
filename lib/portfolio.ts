@@ -11,7 +11,9 @@ export interface GrantWithTerms {
 
 export interface TokenAmountItem {
   token: string;
-  amount: number;
+  // Smallest-unit amount as a decimal string (backend JSON string mode), ready
+  // for formatTokenTotals which keeps bigint precision.
+  amount: string;
 }
 
 export interface FundingPoint {
@@ -50,18 +52,18 @@ export interface PortfolioAnalytics {
 }
 
 function committed(grant: Grant): number {
-  return grant.term_amount * grant.terms_total;
+  return Number(grant.term_amount) * grant.terms_total;
 }
 
 function releasedAmount({ grant, terms }: GrantWithTerms): number {
-  return terms.filter((t) => t.status === "released").length * grant.term_amount;
+  return terms.filter((t) => t.status === "released").length * Number(grant.term_amount);
 }
 
 /// Whatever is neither released nor still locked has gone back to the
 /// sponsor. Derived rather than counted so a cancelled grant's unstarted terms
 /// (which may have no refunded term rows) are included.
 function refundedAmount(row: GrantWithTerms): number {
-  return Math.max(0, committed(row.grant) - releasedAmount(row) - row.grant.locked_amount);
+  return Math.max(0, committed(row.grant) - releasedAmount(row) - Number(row.grant.locked_amount));
 }
 
 /// When a grant stopped running: the latest settlement time any of its terms
@@ -123,10 +125,10 @@ export function computePortfolioAnalytics(
     activeGrants: rows.filter((r) => r.grant.status === "active").length,
     completedGrants: rows.filter((r) => r.grant.status === "completed").length,
     cancelledGrants: rows.filter((r) => r.grant.status === "cancelled").length,
-    funded: rows.map((r) => ({ token: r.grant.token, amount: committed(r.grant) })),
-    released: rows.map((r) => ({ token: r.grant.token, amount: releasedAmount(r) })),
-    escrowed: rows.map((r) => ({ token: r.grant.token, amount: r.grant.locked_amount })),
-    refunded: rows.map((r) => ({ token: r.grant.token, amount: refundedAmount(r) })),
+    funded: rows.map((r) => ({ token: r.grant.token, amount: String(committed(r.grant)) })),
+    released: rows.map((r) => ({ token: r.grant.token, amount: String(releasedAmount(r)) })),
+    escrowed: rows.map((r) => ({ token: r.grant.token, amount: String(Number(r.grant.locked_amount)) })),
+    refunded: rows.map((r) => ({ token: r.grant.token, amount: String(refundedAmount(r)) })),
     termsTotal: rows.reduce((acc, r) => acc + r.grant.terms_total, 0),
     termsReleased: rows.reduce(
       (acc, r) => acc + r.terms.filter((t) => t.status === "released").length,
@@ -138,7 +140,7 @@ export function computePortfolioAnalytics(
     otherTokenGrants: rows.length - primaryRows.length,
     primaryBreakdown: {
       released: sum(releasedAmount),
-      escrowed: sum((r) => r.grant.locked_amount),
+      escrowed: sum((r) => Number(r.grant.locked_amount)),
       refunded: sum(refundedAmount),
       funded: sum((r) => committed(r.grant)),
     },

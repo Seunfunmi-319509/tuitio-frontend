@@ -3,7 +3,7 @@
 // decoupled from network reads and React rendering.
 
 import { cache } from "react";
-import { contract, xdr } from "@stellar/stellar-sdk";
+import type { contract } from "@stellar/stellar-sdk";
 import { env } from "./env";
 import { formatAmount } from "./format";
 
@@ -21,37 +21,15 @@ interface SacTokenClient {
   decimals: () => Promise<contract.AssembledTransaction<unknown>>;
 }
 
-/// Minimal SEP-41 / SAC interface spec (`name`, `symbol`, `decimals`). Building
-/// the client directly from this spec works for both built-in Stellar Asset
-/// Contracts (which have no Wasm bytecode on-chain) and custom SEP-41 tokens.
-export const SAC_METADATA_SPEC = new contract.Spec([
-  xdr.ScSpecEntry.scSpecEntryFunctionV0(
-    new xdr.ScSpecFunctionV0({
-      doc: "",
-      name: "name",
-      inputs: [],
-      outputs: [xdr.ScSpecTypeDef.scSpecTypeString()],
-    }),
-  ),
-  xdr.ScSpecEntry.scSpecEntryFunctionV0(
-    new xdr.ScSpecFunctionV0({
-      doc: "",
-      name: "symbol",
-      inputs: [],
-      outputs: [xdr.ScSpecTypeDef.scSpecTypeString()],
-    }),
-  ),
-  xdr.ScSpecEntry.scSpecEntryFunctionV0(
-    new xdr.ScSpecFunctionV0({
-      doc: "",
-      name: "decimals",
-      inputs: [],
-      outputs: [xdr.ScSpecTypeDef.scSpecTypeU32()],
-    }),
-  ),
-]);
-
 const metadataCache = new Map<string, Promise<TokenMetadata>>();
+const resolvedMetadataCache = new Map<string, TokenMetadata>();
+
+/// Synchronous peek at already-resolved metadata so a newly mounted client
+/// component can render the real symbol and decimals on its first paint
+/// instead of flashing the environment fallback.
+export function peekTokenMetadata(contractId: string): TokenMetadata | null {
+  return resolvedMetadataCache.get(contractId.trim()) ?? null;
+}
 
 /// Environment-configured token metadata used strictly as a fallback before
 /// discovery resolves or when an RPC read fails.
@@ -122,7 +100,11 @@ export function normalizeTokenMetadata(raw: {
 export async function readSacTokenMetadata(
   contractId: string,
 ): Promise<TokenMetadata> {
-  const client = new contract.Client(SAC_METADATA_SPEC, {
+  const [sdk, { SAC_METADATA_SPEC }] = await Promise.all([
+    import("@stellar/stellar-sdk"),
+    import("./token-spec"),
+  ]);
+  const client = new sdk.contract.Client(SAC_METADATA_SPEC, {
     contractId,
     rpcUrl: env.rpcUrl,
     networkPassphrase: env.networkPassphrase,
@@ -160,19 +142,38 @@ export async function resolveTokenMetadata(
   const cached = metadataCache.get(key);
   if (cached) return cached;
 
+  let failed = false;
   const pending = (async (): Promise<TokenMetadata> => {
     try {
-      return await reader(key);
+      const resolved = await reader(key);
+      resolvedMetadataCache.set(key, resolved);
+      return resolved;
     } catch (error) {
+      failed = true;
       console.warn(
         `[tuitio] Failed to discover token metadata for ${key}; falling back to env defaults.`,
         error,
       );
-      return fallbackTokenMetadata();
+      const fallback = fallbackTokenMetadata();
+      resolvedMetadataCache.set(key, fallback);
+      return fallback;
     }
   })();
 
   metadataCache.set(key, pending);
+
+  // A fallback must never be cached permanently. Discovery failure is usually
+  // transient — a cold RPC node, a timeout — so pinning the env fallback for the
+  // lifetime of the process would keep rendering default decimals/symbol long
+  // after the node recovered. Evict a failed entry once it settles so the next
+  // render retries on-chain discovery; successful reads stay memoised. The
+  // identity guard avoids dropping a newer entry if one has since replaced this.
+  void pending.finally(() => {
+    if (failed && metadataCache.get(key) === pending) {
+      metadataCache.delete(key);
+    }
+  });
+
   return pending;
 }
 
@@ -185,13 +186,15 @@ export const getTokenMetadata = cache((contractId: string) =>
 /// Clears the in-memory token metadata cache (intended for unit tests).
 export function clearTokenMetadataCache(): void {
   metadataCache.clear();
+  resolvedMetadataCache.clear();
 }
 
 // ----- Pure formatting layer (decoupled from network reads & React) ----------
 
 /// Formats a smallest-unit integer amount using resolved token metadata.
+/// Accepts `bigint` or a decimal string to avoid IEEE-754 precision loss.
 export function formatTokenAmount(
-  amount: number,
+  amount: bigint | string | number,
   metadata: Pick<TokenMetadata, "decimals" | "symbol">,
 ): string {
   return formatAmount(amount, metadata.decimals, metadata.symbol);
@@ -219,7 +222,7 @@ export function tokenInputStep(metadata: Pick<TokenMetadata, "decimals">): strin
 /// its own `{ decimals, symbol }`, avoiding cross-token precision bugs when a
 /// portfolio spans multiple assets.
 export function formatTokenTotals(
-  items: ReadonlyArray<{ token: string; amount: number }>,
+  items: ReadonlyArray<{ token: string; amount: bigint | string }>,
   metadataByToken: ReadonlyMap<string, Pick<TokenMetadata, "decimals" | "symbol">> | Record<string, Pick<TokenMetadata, "decimals" | "symbol">>,
   fallback: Pick<TokenMetadata, "decimals" | "symbol"> = fallbackTokenMetadata(),
 ): string {
@@ -234,13 +237,15 @@ export function formatTokenTotals(
     return (metadataByToken as Record<string, Pick<TokenMetadata, "decimals" | "symbol">>)[token] ?? fallback;
   };
 
-  const totals = new Map<string, number>();
+  // Sum amounts per token using bigint arithmetic to avoid Number precision loss.
+  const totals = new Map<string, bigint>();
   for (const item of items) {
-    totals.set(item.token, (totals.get(item.token) ?? 0) + item.amount);
+    const amt = typeof item.amount === "bigint" ? item.amount : BigInt(item.amount);
+    totals.set(item.token, (totals.get(item.token) ?? BigInt(0)) + amt);
   }
 
   const entries = Array.from(totals.entries());
-  const nonZero = entries.filter(([, total]) => total !== 0);
+  const nonZero = entries.filter(([, total]) => total !== BigInt(0));
   const visible = nonZero.length > 0 ? nonZero : [entries[0]];
 
   return visible

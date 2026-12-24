@@ -305,7 +305,7 @@ export function InstitutionOnboarding() {
                   <li key={stage.title} className="relative">
                     <span
                       className={`absolute -left-[2.05rem] flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-medium ${
-                        yours ? "bg-emerald-600 text-white" : "bg-neutral-800 text-neutral-300"
+                        yours ? "bg-emerald-700 text-white" : "bg-neutral-800 text-neutral-300"
                       }`}
                       aria-hidden
                     >

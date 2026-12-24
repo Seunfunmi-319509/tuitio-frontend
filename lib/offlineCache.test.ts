@@ -9,12 +9,12 @@ const grant = (id = 1): Grant => ({
   beneficiary: "GSTUDENT",
   institution: "GSCHOOL",
   token: "CTOKEN",
-  term_amount: 1_000,
+  term_amount: "1000",
   terms_total: 4,
   next_term: 1,
   status: "active",
   created_at: 1_700_000_000,
-  locked_amount: 3_000,
+  locked_amount: "3000",
 });
 
 const terms = (id = 1): Term[] => [

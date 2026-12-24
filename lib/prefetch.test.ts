@@ -15,12 +15,12 @@ const grant: Grant = {
   beneficiary: "GSTUDENT",
   institution: "GSCHOOL",
   token: "CTOKEN",
-  term_amount: 10,
+  term_amount: "10",
   terms_total: 4,
   next_term: 1,
   status: "active",
   created_at: 1,
-  locked_amount: 30,
+  locked_amount: "30",
 };
 const terms: Term[] = [
   { grant_id: 7, term_index: 0, status: "released", attested_at: 1, release_after: 2 },

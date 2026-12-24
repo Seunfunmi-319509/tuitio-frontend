@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { InstitutionsList } from "@/components/InstitutionsList";
+import { t } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 
@@ -10,10 +11,9 @@ export default async function Institutions() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Institutions</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("institutions.title")}</h1>
         <p className="mt-2 max-w-2xl text-sm text-neutral-400">
-          Registration is permissionless, but only the registry admin&apos;s
-          verification makes an institution eligible to receive grants.
+          {t("institutions.intro")}
         </p>
         <Link
           href="/institution/onboard"

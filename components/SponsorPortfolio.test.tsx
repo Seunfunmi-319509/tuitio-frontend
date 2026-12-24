@@ -35,7 +35,7 @@ function row(id: number, status: string, created: number, released: number, term
       beneficiary: "GSTUDENT",
       institution: "GSCHOOL",
       token: "CXLM",
-      term_amount: 100,
+      term_amount: "100",
       terms_total: termsTotal,
       next_term: released,
       status,

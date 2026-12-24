@@ -12,12 +12,12 @@ function grant(overrides: Partial<Grant>): Grant {
     beneficiary: "GSTUDENT",
     institution: "GSCHOOL",
     token: "CXLM",
-    term_amount: 100,
+    term_amount: "100",
     terms_total: 4,
     next_term: 0,
     status: "active",
     created_at: NOW - 10 * DAY,
-    locked_amount: 400,
+    locked_amount: "400",
     ...overrides,
   };
 }
@@ -29,18 +29,18 @@ function term(grant_id: number, term_index: number, status: string, at = 0): Ter
 const rows: GrantWithTerms[] = [
   // Active: 1 of 4 released, 300 locked.
   {
-    grant: grant({ grant_id: 1, next_term: 1, locked_amount: 300, created_at: NOW - 10 * DAY }),
+    grant: grant({ grant_id: 1, next_term: 1, locked_amount: "300", created_at: NOW - 10 * DAY }),
     terms: [term(1, 0, "released", NOW - 5 * DAY), term(1, 1, "attested", NOW - DAY), term(1, 2, "pending")],
   },
   // Completed: 2 of 2 released over 30 days.
   {
     grant: grant({
       grant_id: 2,
-      term_amount: 50,
+      term_amount: "50",
       terms_total: 2,
       next_term: 2,
       status: "completed",
-      locked_amount: 0,
+      locked_amount: "0",
       created_at: NOW - 60 * DAY,
     }),
     terms: [term(2, 0, "released", NOW - 45 * DAY), term(2, 1, "released", NOW - 31 * DAY)],
@@ -49,18 +49,18 @@ const rows: GrantWithTerms[] = [
   {
     grant: grant({
       grant_id: 3,
-      term_amount: 10,
+      term_amount: "10",
       terms_total: 3,
       next_term: 1,
       status: "cancelled",
-      locked_amount: 0,
+      locked_amount: "0",
       created_at: NOW - 20 * DAY,
     }),
     terms: [term(3, 0, "released", NOW - 15 * DAY), term(3, 1, "refunded"), term(3, 2, "refunded")],
   },
   // Another token: excluded from the charts but counted in totals.
   {
-    grant: grant({ grant_id: 4, token: "CUSDC", term_amount: 7, terms_total: 1, created_at: NOW - DAY, locked_amount: 7 }),
+    grant: grant({ grant_id: 4, token: "CUSDC", term_amount: "7", terms_total: 1, created_at: NOW - DAY, locked_amount: "7" }),
     terms: [term(4, 0, "pending")],
   },
 ];
@@ -89,8 +89,8 @@ describe("computePortfolioAnalytics", () => {
   });
 
   it("totals per token", () => {
-    const sum = (items: { token: string; amount: number }[], token: string) =>
-      items.filter((i) => i.token === token).reduce((s, i) => s + i.amount, 0);
+    const sum = (items: { token: string; amount: string }[], token: string) =>
+      items.filter((i) => i.token === token).reduce((s, i) => s + Number(i.amount), 0);
     expect(sum(a.funded, "CXLM")).toBe(400 + 100 + 30);
     expect(sum(a.released, "CXLM")).toBe(100 + 100 + 10);
     expect(sum(a.escrowed, "CXLM")).toBe(300);

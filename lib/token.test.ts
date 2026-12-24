@@ -1,16 +1,17 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { contract } from "@stellar/stellar-sdk";
 import {
-  SAC_METADATA_SPEC,
   clearTokenMetadataCache,
   fallbackTokenMetadata,
   formatTokenAmount,
   formatTokenTotals,
   normalizeTokenMetadata,
+  peekTokenMetadata,
   resolveTokenMetadata,
   tokenInputStep,
   toSmallestUnit,
 } from "./token";
+import { SAC_METADATA_SPEC } from "./token-spec";
 
 const USDC_CONTRACT = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
 const EURC_CONTRACT = "CCU3B3W7X6PBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDA";
@@ -119,6 +120,37 @@ describe("resolveTokenMetadata", () => {
     expect(warn.mock.calls[0][0]).toContain(USDC_CONTRACT);
   });
 
+  it("exposes resolved metadata synchronously through peekTokenMetadata", async () => {
+    const reader = vi.fn().mockResolvedValue({
+      symbol: "USDC",
+      decimals: 6,
+      name: "USD Coin",
+    });
+
+    expect(peekTokenMetadata(USDC_CONTRACT)).toBeNull();
+    await resolveTokenMetadata(USDC_CONTRACT, reader);
+    expect(peekTokenMetadata(` ${USDC_CONTRACT} `)).toEqual({
+      symbol: "USDC",
+      decimals: 6,
+      name: "USD Coin",
+    });
+    expect(peekTokenMetadata(EURC_CONTRACT)).toBeNull();
+
+    await resolveTokenMetadata(USDC_CONTRACT, reader);
+    expect(reader).toHaveBeenCalledOnce();
+  });
+
+  it("caches fallback metadata after a failed read and clears it on reset", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const reader = vi.fn().mockRejectedValue(new Error("RPC 503"));
+
+    const fallback = await resolveTokenMetadata(USDC_CONTRACT, reader);
+    expect(peekTokenMetadata(USDC_CONTRACT)).toEqual(fallback);
+
+    clearTokenMetadataCache();
+    expect(peekTokenMetadata(USDC_CONTRACT)).toBeNull();
+  });
+
   it("warns and returns fallback metadata for an empty contract address", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const reader = vi.fn();
@@ -129,6 +161,29 @@ describe("resolveTokenMetadata", () => {
     expect(reader).not.toHaveBeenCalled();
     expect(warn).toHaveBeenCalledOnce();
   });
+
+  it("does not cache a fallback permanently: a later call retries discovery after a transient read failure", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    // A cold RPC node fails the first read, then recovers for the second.
+    const reader = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("RPC timeout"))
+      .mockResolvedValueOnce({ symbol: "USDC", decimals: 6, name: "USD Coin" });
+
+    const first = await resolveTokenMetadata(USDC_CONTRACT, reader);
+    expect(first).toEqual(fallbackTokenMetadata());
+
+    // The failed entry must have been evicted so discovery is retried rather
+    // than the env fallback being pinned for the lifetime of the process.
+    const second = await resolveTokenMetadata(USDC_CONTRACT, reader);
+    expect(second).toEqual({ symbol: "USDC", decimals: 6, name: "USD Coin" });
+    expect(reader).toHaveBeenCalledTimes(2);
+
+    // A successful read is still memoised: no third call to the reader.
+    const third = await resolveTokenMetadata(USDC_CONTRACT, reader);
+    expect(third).toEqual(second);
+    expect(reader).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe("pure formatting helpers", () => {
@@ -136,8 +191,8 @@ describe("pure formatting helpers", () => {
   const xlm = { symbol: "XLM", decimals: 7 };
 
   it("formats smallest-unit amounts using resolved decimals and symbol", () => {
-    expect(formatTokenAmount(25_500_000, usdc)).toBe("25.5 USDC");
-    expect(formatTokenAmount(50_000_000, xlm)).toBe("5 XLM");
+    expect(formatTokenAmount("25500000", usdc)).toBe("25.5 USDC");
+    expect(formatTokenAmount("50000000", xlm)).toBe("5 XLM");
   });
 
   it("converts whole-token inputs to smallest-unit bigints and step strings", () => {
@@ -160,9 +215,9 @@ describe("pure formatting helpers", () => {
     expect(
       formatTokenTotals(
         [
-          { token: USDC_CONTRACT, amount: 100_000_000 },
-          { token: USDC_CONTRACT, amount: 50_000_000 },
-          { token: EURC_CONTRACT, amount: 12_345 },
+          { token: USDC_CONTRACT, amount: "100000000" },
+          { token: USDC_CONTRACT, amount: "50000000" },
+          { token: EURC_CONTRACT, amount: "12345" },
         ],
         map,
         xlm,
@@ -173,7 +228,7 @@ describe("pure formatting helpers", () => {
   it("uses fallback metadata when no items or no entry exists for a token", () => {
     expect(formatTokenTotals([], {}, xlm)).toBe("0 XLM");
     expect(
-      formatTokenTotals([{ token: "CUNKNOWN", amount: 10_000_000 }], {}, xlm),
+      formatTokenTotals([{ token: "CUNKNOWN", amount: "10000000" }], {}, xlm),
     ).toBe("1 XLM");
   });
 });

@@ -16,12 +16,12 @@ const baseGrant: Omit<Grant, "grant_id"> = {
   beneficiary: "GSTUDENTAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
   institution: "GSCHOOLAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
   token: "CTOKEN",
-  term_amount: 10_000_000,
+  term_amount: "10000000",
   terms_total: 4,
   next_term: 1,
   status: "active",
   created_at: 1_760_000_000,
-  locked_amount: 30_000_000,
+  locked_amount: "30000000",
 };
 
 const makeGrant = (over: Partial<Grant> = {}): Grant => ({

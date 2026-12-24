@@ -20,12 +20,12 @@ function makeGrant(overrides: Partial<Grant> = {}): Grant {
     beneficiary: "GSTUDENT",
     institution: "GSCHOOL",
     token: "CTOKEN",
-    term_amount: 10_000_000,
+    term_amount: "10000000",
     terms_total: 4,
     next_term: 0,
     status: "active",
     created_at: NOW_SEC - 86_400 * 10,
-    locked_amount: 40_000_000,
+    locked_amount: "40000000",
     ...overrides,
   };
 }
@@ -112,7 +112,7 @@ function makeDueTerm(overrides: Partial<DueTerm> = {}): DueTerm {
     term_index: 0,
     release_after: NOW_SEC - 3_600,
     institution: "GSCHOOL",
-    term_amount: 10_000_000,
+    term_amount: "10000000",
     token: "CTOKEN",
     ...overrides,
   };

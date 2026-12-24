@@ -18,12 +18,12 @@ vi.mock("@/lib/api", async (importOriginal) => {
     beneficiary: "GSTUDENTAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
     institution: "GSCHOOLAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
     token: "CTOKEN",
-    term_amount: 10_000_000,
+    term_amount: "10000000",
     terms_total: 4,
     next_term: 1,
     status: "active",
     created_at: NOW - 86_400 * 10,
-    locked_amount: 30_000_000,
+    locked_amount: "30000000",
   };
   const terms = [
     {
@@ -106,7 +106,7 @@ vi.mock("@/lib/token", async (importOriginal) => {
   };
 });
 
-import Dashboard from "./page";
+import Dashboard from "./(dashboard)/page";
 import GrantDetail from "./grants/[id]/page";
 import PortfolioPage from "./portfolio/page";
 

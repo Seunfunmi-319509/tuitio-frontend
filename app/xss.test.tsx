@@ -128,12 +128,12 @@ describe("XSS prevention audit", () => {
       beneficiary: "GSTUDENT" + "A".repeat(48),
       institution: "GSCHOOL" + "A".repeat(49),
       token: "CTOKEN",
-      term_amount: 10_000_000,
+      term_amount: "10000000",
       terms_total: 4,
       next_term: 1,
       status: `<img src=x onerror=alert(1)>`,
       created_at: 1_760_000_000,
-      locked_amount: 30_000_000,
+      locked_amount: "30000000",
     };
 
     const html = renderToStaticMarkup(

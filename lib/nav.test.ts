@@ -20,12 +20,12 @@ function grant(id: number): Grant {
     beneficiary: "G_BEN",
     institution: "G_INST",
     token: "G_TOKEN",
-    term_amount: 1,
+    term_amount: "1",
     terms_total: 1,
     next_term: 0,
     status: "active",
     created_at: 0,
-    locked_amount: 1,
+    locked_amount: "1",
   };
 }
 
@@ -37,17 +37,21 @@ describe("visibleNavItems", () => {
   it("shows only baseline links for a connected wallet with no role", () => {
     expect(labels(visibleNavItems(roles()))).toEqual([
       "Dashboard",
+      "Analytics",
       "Institutions",
       "Fund a grant",
+      "Help",
     ]);
   });
 
   it("adds the sponsor links for a sponsor", () => {
     expect(labels(visibleNavItems(roles("sponsor")))).toEqual([
       "Dashboard",
+      "Analytics",
       "Institutions",
       "Fund a grant",
       "My grants",
+      "Help",
     ]);
   });
 
@@ -65,11 +69,13 @@ describe("visibleNavItems", () => {
     const seen = labels(visibleNavItems(roles("sponsor", "institution", "admin")));
     expect(seen).toEqual([
       "Dashboard",
+      "Analytics",
       "Institutions",
       "Fund a grant",
       "My grants",
       "Institution",
       "Disputes",
+      "Help",
     ]);
   });
 

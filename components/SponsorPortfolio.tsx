@@ -5,6 +5,7 @@
 
 import { useMemo, useState } from "react";
 import { useWallet } from "./WalletProvider";
+import { FreighterEmptyState } from "./FreighterEmptyState";
 import { EmptyState } from "./EmptyState";
 import { GrantCard, useRoleGrants } from "./RoleGrants";
 import { SearchInput } from "./SearchInput";
@@ -13,9 +14,16 @@ import { useTokenMetadataMap } from "./useTokenMetadata";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { grantMatches } from "@/lib/search";
 import { fallbackTokenMetadata, formatTokenTotals } from "@/lib/token";
-import { formatDuration } from "@/lib/format";
+import { formatDuration, shortAddress, TERM_STATUS_LABEL, formatAmount } from "@/lib/format";
 import { computePortfolioAnalytics } from "@/lib/portfolio";
+import { GrantListSkeleton } from "./Skeleton";
+import { t } from "@/lib/i18n";
 
+/**
+ * Sponsor portfolio with totals, open claims, search, and dispute countdowns.
+ *
+ * @remarks Search is debounced by 300 ms; empty states are plain text.
+ */
 export function SponsorPortfolio() {
   const { address, connect, connecting } = useWallet();
   const { rows, error } = useRoleGrants("sponsor", address);
@@ -51,7 +59,12 @@ export function SponsorPortfolio() {
 
   if (error) return <p className="text-sm text-red-400">{error}</p>;
   if (rows === null || analytics === null) {
-    return <p className="text-sm text-neutral-400">Loading…</p>;
+    return (
+      <div role="status" aria-label="Loading your grants" aria-busy="true">
+        <span className="sr-only">Loading your grants…</span>
+        <GrantListSkeleton count={3} />
+      </div>
+    );
   }
 
   if (rows.length === 0) {
@@ -78,6 +91,71 @@ export function SponsorPortfolio() {
     (analytics.primaryToken && metadataByToken.get(analytics.primaryToken)) || fallback;
 
   const visibleRows = rows.filter((r) => grantMatches(r.grant, debouncedQuery));
+
+  // Build CSV rows: one row per term with grant id, student, institution,
+  // amount (token units), status, attested/released timestamps, tx hash.
+  const csvRows = visibleRows.map((row) => {
+    const grant = row.grant;
+    const terms = row.terms;
+    const token = metadataByToken.get(grant.token) ?? fallbackTokenMetadata();
+    const decimals = token.decimals ?? 7;
+
+    // Find the current term (next_term) and its status.
+    const currentTerm = terms[grant.next_term];
+    const status = currentTerm
+      ? TERM_STATUS_LABEL[currentTerm.status] ?? currentTerm.status
+      : "—";
+
+    // Timestamps come from the current term: when the institution attested it
+    // and when its dispute window closes (i.e. release becomes possible). The
+    // read model does not carry a per-grant settlement tx hash.
+    const attestedAt =
+      currentTerm && currentTerm.attested_at > 0
+        ? new Date(currentTerm.attested_at * 1000).toISOString()
+        : "";
+    const windowCloses =
+      currentTerm && currentTerm.release_after > 0
+        ? new Date(currentTerm.release_after * 1000).toISOString()
+        : "";
+
+    return [
+      grant.grant_id,
+      shortAddress(grant.beneficiary, 8),
+      shortAddress(grant.institution, 8),
+      formatAmount(grant.term_amount, decimals, token.symbol ?? "XLM"),
+      status,
+      attestedAt,
+      windowCloses,
+    ];
+  });
+
+  const downloadCsv = () => {
+    if (csvRows.length === 0) return;
+    // CSV with header row
+    const header = [
+      "Grant ID",
+      "Student",
+      "Institution",
+      "Amount",
+      "Status",
+      "Attested (ISO-8601)",
+      "Release window closes (ISO-8601)",
+    ];
+    const csvString = [header, ...csvRows]
+      .map((row) =>
+        row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","),
+      )
+      .join("\n");
+    // Trigger download
+    const blob = new Blob([csvString], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", `grant-history-${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   return (
     <div className="space-y-6">
@@ -134,25 +212,35 @@ export function SponsorPortfolio() {
       <SearchInput
         value={query}
         onChange={setQuery}
-        placeholder="Search grants by id, status, token, or address…"
-        label="Search your grants"
+        placeholder={t("portfolio.searchPlaceholder")}
+        label={t("portfolio.searchLabel")}
       />
 
       <div className="space-y-3">
         {visibleRows.length === 0 ? (
           <p className="text-sm text-neutral-400">
-            No grants match &ldquo;{debouncedQuery.trim()}&rdquo;.
+            {t("portfolio.noMatch", { query: debouncedQuery.trim() })}
           </p>
         ) : (
           visibleRows.map((row) => (
             <GrantCard
               key={row.grant.grant_id}
               row={row}
-              highlight={(t) => t.status === "attested" || t.status === "disputed"}
+              highlight={(term) => term.status === "attested" || term.status === "disputed"}
             />
           ))
         )}
       </div>
+
+      {/* CSV download button */}
+      {rows.length > 0 && (
+        <button
+          onClick={downloadCsv}
+          className="rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 focus-visible:ring-2 focus-visible:ring-emerald-500"
+        >
+          Download CSV
+        </button>
+      )}
     </div>
   );
 }
