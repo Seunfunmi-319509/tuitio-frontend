@@ -81,6 +81,7 @@ vi.mock("@/lib/contracts", () => contractMocks);
 
 vi.mock("@/components/WalletProvider", () => ({
   useWallet: () => wallet,
+  walletSigner: vi.fn(() => vi.fn()),
   freighterSigner: vi.fn(() => vi.fn()),
 }));
 
@@ -456,7 +457,7 @@ describe("all page markup snapshots", () => {
       { ...institution, status: "pending" },
     ]);
     expect(
-      await renderClient(<SponsorPage />, "No verified institutions"),
+      await renderClient(<SponsorPage />, "There are no verified institutions yet"),
     ).toMatchSnapshot();
   });
 
